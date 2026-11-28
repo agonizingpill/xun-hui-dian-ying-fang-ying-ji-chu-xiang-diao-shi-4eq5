@@ -23,3 +23,10 @@ class Artifact(StrEnum):
     SOFT = 'soft_focus'
     SHIFT = 'color_shift'
     FLICKER = 'flicker'
+
+
+class TicketState(StrEnum):
+    OPEN = 'open'
+    CLAIMED = 'claimed'
+    CLOSED = 'closed'
+    REVOKED = 'revoked'

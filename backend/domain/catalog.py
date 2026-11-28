@@ -1,28 +1,15 @@
-from fastapi import HTTPException
-from sqlalchemy import select
-from core.db import transaction
+from core.db import lookup, records, transaction
 from domain.booth_tables import booths, measurements, receipts
+from domain.investigation import ticket_board
 from domain.lens_tables import lenses, loans
 
-
-def lookup(conn, table, code, lock=False):
-    statement = select(table).where(table.c.code == code)
-    if lock:
-        statement = statement.with_for_update()
-    row = conn.execute(statement).mappings().first()
-    if row is None:
-        raise HTTPException(404, f'编号 {code} 不存在')
-    return dict(row)
-
-
-def records(conn, table, filters=(), limit=150):
-    statement = select(table).where(*filters).order_by(table.c.code.desc()).limit(limit)
-    return [dict(row) for row in conn.execute(statement).mappings()]
+__all__ = ['lookup', 'records', 'transaction', 'power_board', 'report_board', 'cabinet', 'active_loan']
 
 
 def power_board():
     with transaction() as conn:
-        return {'booths': records(conn, booths), 'receipts': records(conn, receipts)}
+        return {'booths': records(conn, booths), 'receipts': records(conn, receipts),
+                'tickets': ticket_board(conn)}
 
 
 def report_board(booth_code):

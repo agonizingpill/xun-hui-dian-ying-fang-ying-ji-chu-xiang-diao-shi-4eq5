@@ -11,4 +11,7 @@ export const studio = {
   lend: body => request('/lenses/lend', body),
   returnLens: (code, body) => request('/lenses/' + code + '/return', body),
   clear: (booth, body) => request('/booths/' + booth + '/clear',body),
+  claim: code => request('/tickets/' + code + '/claim', {}),
+  closeTicket: (code, body) => request('/tickets/' + code + '/close', body),
+  recircuit: (code, body) => request('/receipts/' + code + '/circuit', body),
 };

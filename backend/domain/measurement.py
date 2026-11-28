@@ -2,10 +2,12 @@ from fastapi import HTTPException
 from core.audit import record
 from core.db import transaction
 from core.queueing import result, submit
+from domain import investigation
 from domain.booth_tables import booths, measurements
 from domain.catalog import active_loan, lookup
 from domain.learning import FEATURES
 from domain.outlet import powered
+from domain.states import Artifact
 
 
 def check_card(booth, active, readings):
@@ -45,4 +47,10 @@ def save(form, user):
                      model_version=output['model_version'], votes=output['votes'],
                      compute_token=form.token, measured_by=user['sub']))
         record(conn,user,f'measure:{form.code}:{output["artifact"]}')
-        return lookup(conn, measurements, form.code)
+        row = lookup(conn, measurements, form.code)
+        row['ticket'] = None
+        if output['artifact'] == Artifact.FLICKER and output['probability'] >= investigation.MIN_CONFIDENCE:
+            circuit = investigation.box_index(conn).get((booth_code, prompt['receipt_revision']))
+            if circuit is not None:
+                row['ticket'] = investigation.evaluate_box(conn, circuit, user)['ticket']
+        return row

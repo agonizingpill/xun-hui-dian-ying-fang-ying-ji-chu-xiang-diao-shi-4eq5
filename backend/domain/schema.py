@@ -44,3 +44,11 @@ class LensReturn(Input):
 
 class Clearance(Input):
     measurement_code: Code
+
+
+class TicketClose(Input):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] | None = None
+
+
+class Recircuit(Input):
+    circuit: Code

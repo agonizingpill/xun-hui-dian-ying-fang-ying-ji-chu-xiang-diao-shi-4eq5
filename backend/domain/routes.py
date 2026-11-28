@@ -1,13 +1,15 @@
 from fastapi import APIRouter, Depends
 from core.auth import actor, allow
 from core.roles import REVIEW, WRITE
-from domain import call_sheet, catalog, measurement, outlet, spares
-from domain.schema import CardReading, Clearance, LensReturn, Loan, Outlet, SaveCard
+from domain import call_sheet, catalog, investigation, measurement, outlet, spares
+from domain.schema import CardReading, Clearance, LensReturn, Loan, Outlet, Recircuit, SaveCard, TicketClose
 
 power = APIRouter(prefix='/booths')
 optics = APIRouter(prefix='/optics')
 cabinet = APIRouter(prefix='/lenses')
-routers = (power, optics, cabinet)
+tickets = APIRouter(prefix='/tickets')
+receipts = APIRouter(prefix='/receipts')
+routers = (power, optics, cabinet, tickets, receipts)
 
 
 @power.get('')
@@ -59,3 +61,21 @@ def back(code: str,form: LensReturn,user=Depends(actor)):
 def clear(code: str,form: Clearance,user=Depends(actor)):
     allow(user,REVIEW)
     return call_sheet.clear(code,form,user)
+
+
+@tickets.post('/{code}/claim')
+def claim_ticket(code: str, user=Depends(actor)):
+    allow(user,WRITE)
+    return investigation.claim(code,user)
+
+
+@tickets.post('/{code}/close')
+def close_ticket(code: str, form: TicketClose, user=Depends(actor)):
+    allow(user,WRITE)
+    return investigation.close(code,form,user)
+
+
+@receipts.post('/{code}/circuit')
+def recircuit(code: str, form: Recircuit, user=Depends(actor)):
+    allow(user,REVIEW)
+    return investigation.correct_circuit(code,form,user)

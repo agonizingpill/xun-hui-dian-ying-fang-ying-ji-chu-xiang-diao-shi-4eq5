@@ -1,5 +1,11 @@
-from sqlalchemy import CheckConstraint, Column, Float, ForeignKey, Integer, JSON, String, Table, UniqueConstraint
+from datetime import datetime, timezone
+
+from sqlalchemy import CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, JSON, String, Table, UniqueConstraint
 from core.db import metadata
+
+
+def utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 booths = Table(
     'projection_booths', metadata,
@@ -50,6 +56,7 @@ measurements = Table(
     Column('model_version', String(24), nullable=False),
     Column('compute_token', String(50), nullable=False, unique=True),
     Column('measured_by', String(100), nullable=False),
+    Column('signed_at', DateTime, nullable=False, default=utcnow),
     CheckConstraint("artifact IN ('clean','soft_focus','color_shift','flicker')"),
     CheckConstraint('probability BETWEEN 0 AND 1'),
 )

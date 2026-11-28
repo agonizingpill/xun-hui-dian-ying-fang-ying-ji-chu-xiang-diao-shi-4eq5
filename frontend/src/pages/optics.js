@@ -47,7 +47,7 @@ export async function optics(root,role) {
           const record=await studio.save({code:values.get('code'),token:command.token});
           desk.fault=record.artifact==='soft_focus'?record.code:null;
           await load(code);
-          result.prepend(status(record.code+' 检测单已签入。','ok'));
+          result.prepend(status(record.code+' 检测单已签入。'+(record.ticket?' 已记入配电箱排查单 '+record.ticket+'，请到电气页跟进。':''),'ok'));
         }));
     }));
   }

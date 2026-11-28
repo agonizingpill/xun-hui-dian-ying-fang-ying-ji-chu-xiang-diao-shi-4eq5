@@ -45,12 +45,26 @@ docker compose exec -T backend python -m scripts.seed_demo
 7. 18:45，当前电气及光学版的干净分类达到 80% 门槛，复核员签放。场地交班看到检测凭据。
 8. 21:30，扫箱签 `CASE-P35` 归箱，镜头恢复可借用，工位需重新验电。
 
+## 配电箱排查单
+
+电气页跟踪共用配电箱的闪变迹象，规则全部自动执行：
+
+1. 两台放映机十分钟内签入的检测都判闪变、把握都过八成，即给共用的配电箱开排查单。
+2. 同箱有单没结，新检测只把证据记进原单，不重复开单。
+3. 值守员在电气页领单、结单；结单用过的检测不再触发开单。
+4. 检测归哪个箱，看签入时那张验电回执的当前箱号。
+5. 复核员改正错填的箱号后，新旧两箱一起重评：新箱够条件就补开，旧单缺证就撤；撤单保留记录，领过单的人仍看得见。
+6. 改箱在同一事务里完成，中断重试接着办，不会重复开单或重复记证。
+
+接口为 `POST /tickets/{code}/claim`、`POST /tickets/{code}/close`（值守员）与 `POST /receipts/{code}/circuit`（复核员），排查单随 `GET /booths` 一并返回。
+
 ## 模型、接口与结构
 
 `backend/domain/learning.py` 使用固定随机种子模拟四类校准卡读数，共 220 条训练和独立种子生成的 60 条留出记录。特征为轮廓损失、色彩偏差、亮度闪变和帧间波动。96 棵极端随机树拟合标签，类概率由各树概率平均生成。模型以版本号和概率分布落库。基准样例的准确率衡量模拟输入，现场应用需要独立采样校准。
 
 - `backend/domain/booth_tables.py`、`lens_tables.py` 声明业务表及约束。
 - `outlet.py` 签收新电气版；`measurement.py` 固定当期校准卡和原记录；`spares.py` 管理镜头出箱与归还；`call_sheet.py` 检查权限、版本和放映阈值。
+- `investigation.py` 按配电箱归集闪变检测，自动开排查单、补记证据和撤单；`investigation_tables.py` 声明排查单与证据表。
 - `frontend/src/pages/` 提供电气、校准、器材和放映交班。
 - 角色在 `backend/core/roles.py` 与 `frontend/src/store.js`。工位、镜头、借用和标签枚举在 `backend/domain/states.py` 与 `frontend/src/booth-state.js`，重复用于 SQL 约束和各页的状态显示。
 
